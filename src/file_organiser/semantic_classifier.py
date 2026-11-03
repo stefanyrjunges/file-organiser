@@ -1,0 +1,125 @@
+import math
+from dataclasses import dataclass
+from typing import Sequence
+from .text_extractor import TextExtractionResult
+
+# These descriptions give the embedding model a more consistent meaning for the categories. The model will turn every description into an embedding (list of numbers representing its meaning). Document text is converted the same way for comparison
+CATEGORY_DESCRIPTIONS = {
+    "Education": "University and school learning, lectures, courses, assignments, research and study",
+    "Work": "Employment, colleagues, clients, meetings, offices, professional tasks and business work",
+    "Finance": "Money, budgets, expenses, invoices, receipts, salaries, taxes and financial statements",
+    "Personal": "Private life, family, hobbies, recipes, diaries, letters and everyday personal records",
+    "Legal": "Law, contracts, agreements, courts, lawyers, policies and legal matters",
+    "Projects": "Project planning, milestones, deliverables, roadmaps, sprints and project tasks",
+    "Health": "Medical care, doctors, fitness, health appointments and prescriptions",
+    "Travel": "Flights, hotels, holidays, bookings, itineraries, passports and travel plans",
+    "Technology": "Computers, programming, software, hardware, code and technology",
+}
+
+@dataclass
+class SemanticClassificationResult:
+    category: str
+    scores: dict[str, float]
+    status: str
+    error: str | None = None
+
+# Convert model output into normal Python vectors so the classifier can use the same format if the model returns a list or a NumPy array
+def _as_vectors(embeddings: object) -> list[list[float]]:
+    # Some models wil return NumPy arrays, so convert them into normal Python lists
+    if hasattr(embeddings, "tolist"):
+        embeddings = embeddings.tolist()
+    # The classifier expects one vector for each piece of input text
+    if not isinstance(embeddings, (list, tuple)):
+        raise ValueError("Embedding model returned an invalid result")
+    vectors = []
+    for vector in embeddings:
+        # Each item needs to be one vector containing the numerical text representation
+        if not isinstance(vector, (list, tuple)):
+            raise ValueError("Embedding model returned an invalid vector")
+        vectors.append([float(value) for value in vector])
+    # Empty vectors can't represent text or be compared with another embedding
+    if not vectors or any(not vector for vector in vectors):
+        raise ValueError("Embedding model returned an empty vector")
+    return vectors
+
+# Calculate cosine similarity using Python's math module. This compares the direction of two embedding vectors and tells us how similar their text meanings are. The math module is enough for this calculation, so another numerical dependency isn't needed just to compare document and category embeddings
+def _cosine_similarity(first: Sequence[float], second: Sequence[float]) -> float:
+    # Vectors need to describe the same embedding space before they can be compared
+    if len(first) != len(second):
+        raise ValueError("Embedding vectors have different dimensions")
+    # The vector lengths make the comparison about direction instead of total size
+    first_length = math.sqrt(sum(value * value for value in first))
+    second_length = math.sqrt(sum(value * value for value in second))
+    # A zero vector doesn't have a direction, so cosine similarity can't be calculated for it
+    if not first_length or not second_length:
+        raise ValueError("Cannot compare a zero-length embedding vector")
+    # The dot product shows how close the two embedding directions match
+    return sum(a * b for a, b in zip(first, second)) / (
+        first_length * second_length
+    )
+
+# Load the pretrained model only when a real semantic classification run needs it. The pretrained model converts text into embeddings without us training a model ourselves. Loading it only when they're needed keeps imports/unit tests lightweight
+def create_sentence_transformer(model_name: str = "all-MiniLM-L6-v2") -> object:
+    try:
+        from sentence_transformers import SentenceTransformer
+    except ImportError as error:
+        raise RuntimeError(
+            "sentence-transformers is required for semantic classification"
+        ) from error
+    return SentenceTransformer(model_name)
+
+class SemanticClassifier:
+    # Store the encoder and encode category descriptions once. The encoder converts each description into an embedding and then we reuse those vectors for every document to avoid repeating the same model work
+    def __init__(self, encoder: object) -> None:
+        self.encoder = encoder
+        descriptions = list(CATEGORY_DESCRIPTIONS.values())
+        self.category_vectors = _as_vectors(
+            encoder.encode(descriptions, convert_to_numpy=True)
+        )
+
+    # Convert the document text into an embedding and compare it with every category embedding. The category with the highest similarity is treated as the closest meaning match
+    def classify(self, text: str) -> SemanticClassificationResult:
+        if not text.strip():
+            return SemanticClassificationResult(
+                category="Unclassified",
+                scores={},
+                status="empty",
+            )
+
+        try:
+            document_vector = _as_vectors(
+                self.encoder.encode([text], convert_to_numpy=True)
+            )[0]
+            scores = {
+                category: _cosine_similarity(document_vector, category_vector)
+                for category, category_vector in zip(
+                    CATEGORY_DESCRIPTIONS, self.category_vectors
+                )
+            }
+        except (AttributeError, TypeError, ValueError) as error:
+            return SemanticClassificationResult(
+                category="Unclassified",
+                scores={},
+                status="error",
+                error=str(error),
+            )
+
+        best_category = max(scores, key=lambda category: scores[category])
+        return SemanticClassificationResult(
+            category=best_category,
+            scores=scores,
+            status="ready",
+        )
+
+    # Only classify extracted text when extraction was successful. Passing failures keeps extraction problems separate from semantic results
+    def classify_extraction(
+        self, extraction: TextExtractionResult
+    ) -> SemanticClassificationResult:
+        if extraction.status != "ready":
+            return SemanticClassificationResult(
+                category="Unclassified",
+                scores={},
+                status=extraction.status,
+                error=extraction.error,
+            )
+        return self.classify(extraction.text)

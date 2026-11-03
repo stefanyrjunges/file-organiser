@@ -7,6 +7,11 @@ name = "intelligent-file-organiser"
 version = "0.1.0"
 description = "Local research prototype for comparing file classification approaches"
 requires-python = ">=3.10"
+dependencies = [
+    "pypdf>=6.0",
+    "python-docx>=1.1",
+    "sentence-transformers>=3.0",
+]
 
 [project.scripts]
 file-organiser = "file_organiser.cli:main"
