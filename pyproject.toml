@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "intelligent-file-organiser"
+version = "0.1.0"
+description = "Local research prototype for comparing file classification approaches"
+requires-python = ">=3.10"
+
+[project.scripts]
+file-organiser = "file_organiser.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
