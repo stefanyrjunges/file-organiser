@@ -16,12 +16,20 @@ CATEGORY_DESCRIPTIONS = {
     "Technology": "Computers, programming, software, hardware, code and technology",
 }
 
+# Split long documents into 120 word chunks. This is because all-MiniLM-L6-v2 has a max sequence length of 256 tokens so we need to prevent the app from crashing with long documents
+MAX_CHUNK_WORDS = 120
+# Research showed that the result would be less convincing without a similarity threshold/minimum difference between the highest scores in the case of uncertain classification. Added a threshold+minimum margin
+SIMILARITY_THRESHOLD = 0.35
+MINIMUM_MARGIN = 0.05
+
 @dataclass
 class SemanticClassificationResult:
     category: str
     scores: dict[str, float]
     status: str
     error: str | None = None
+    confidence: float | None = None
+    margin: float | None = None
 
 # Convert model output into normal Python vectors so the classifier can use the same format if the model returns a list or a NumPy array
 def _as_vectors(embeddings: object) -> list[list[float]]:
@@ -58,6 +66,14 @@ def _cosine_similarity(first: Sequence[float], second: Sequence[float]) -> float
         first_length * second_length
     )
 
+# This function takes text and splits it into chunks. Each chunk has a maximum number of words (defined in the variable)
+def _text_chunks(text: str, max_words: int = MAX_CHUNK_WORDS) -> list[str]:
+    words = text.split()
+    return [
+        " ".join(words[start : start + max_words])
+        for start in range(0, len(words), max_words)
+    ]
+
 # Load the pretrained model only when a real semantic classification run needs it. The pretrained model converts text into embeddings without us training a model ourselves. Loading it only when they're needed keeps imports/unit tests lightweight
 def create_sentence_transformer(model_name: str = "all-MiniLM-L6-v2") -> object:
     try:
@@ -70,8 +86,15 @@ def create_sentence_transformer(model_name: str = "all-MiniLM-L6-v2") -> object:
 
 class SemanticClassifier:
     # Store the encoder and encode category descriptions once. The encoder converts each description into an embedding and then we reuse those vectors for every document to avoid repeating the same model work
-    def __init__(self, encoder: object) -> None:
+    def __init__(
+        self,
+        encoder: object,
+        similarity_threshold: float = SIMILARITY_THRESHOLD,
+        minimum_margin: float = MINIMUM_MARGIN,
+    ) -> None:
         self.encoder = encoder
+        self.similarity_threshold = similarity_threshold
+        self.minimum_margin = minimum_margin
         descriptions = list(CATEGORY_DESCRIPTIONS.values())
         self.category_vectors = _as_vectors(
             encoder.encode(descriptions, convert_to_numpy=True)
@@ -87,9 +110,16 @@ class SemanticClassifier:
             )
 
         try:
-            document_vector = _as_vectors(
-                self.encoder.encode([text], convert_to_numpy=True)
-            )[0]
+            chunks = _text_chunks(text)
+            # Convert chunks to embedding
+            chunk_vectors = _as_vectors(
+                self.encoder.encode(chunks, convert_to_numpy=True)
+            )
+            # Calculate average chunk embedding
+            document_vector = [
+                sum(vector[index] for vector in chunk_vectors) / len(chunk_vectors)
+                for index in range(len(chunk_vectors[0]))
+            ]
             scores = {
                 category: _cosine_similarity(document_vector, category_vector)
                 for category, category_vector in zip(
@@ -104,11 +134,30 @@ class SemanticClassifier:
                 error=str(error),
             )
 
-        best_category = max(scores, key=lambda category: scores[category])
+        ranked_categories = sorted(
+            scores, key=lambda category: scores[category], reverse=True
+        )
+        best_category = ranked_categories[0]
+        confidence = scores[best_category]
+        margin = confidence - scores[ranked_categories[1]]
+        if (
+            confidence < self.similarity_threshold
+            or margin < self.minimum_margin
+        ):
+            # Weak/ambiguous matches will receive the status=uncertain
+            return SemanticClassificationResult(
+                category="Unclassified",
+                scores=scores,
+                status="uncertain",
+                confidence=confidence,
+                margin=margin,
+            )
         return SemanticClassificationResult(
             category=best_category,
             scores=scores,
             status="ready",
+            confidence=confidence,
+            margin=margin,
         )
 
     # Only classify extracted text when extraction was successful. Passing failures keeps extraction problems separate from semantic results

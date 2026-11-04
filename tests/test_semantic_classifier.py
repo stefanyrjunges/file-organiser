@@ -2,7 +2,6 @@ import unittest
 from file_organiser.semantic_classifier import SemanticClassifier
 from file_organiser.text_extractor import TextExtractionResult
 
-
 class FakeEncoder:
     # Use small handwritten vectors so the tests don't download a model
     def encode(self, texts, convert_to_numpy=True):
@@ -19,7 +18,10 @@ class FakeEncoder:
             "course assignment notes": [1, 0],
             "work meeting notes": [0, 1],
         }
-        return [vectors.get(text, [0.5, 0.5]) for text in texts]
+        return [
+            [1, 0] if text.startswith("course ") else vectors.get(text, [0.5, 0.5])
+            for text in texts
+        ]
 
 
 class SemanticClassifierTests(unittest.TestCase):
@@ -50,6 +52,21 @@ class SemanticClassifierTests(unittest.TestCase):
             "Travel",
             "Technology",
         })
+
+    def test_marks_close_scores_as_uncertain(self):
+        result = self.classifier.classify("unrelated text")
+
+        self.assertEqual(result.status, "uncertain")
+        self.assertEqual(result.category, "Unclassified")
+        self.assertEqual(result.margin, 0)
+
+    def test_splits_long_text_before_encoding(self):
+        text = "course " * 121
+
+        result = self.classifier.classify(text)
+
+        self.assertEqual(result.status, "ready")
+        self.assertEqual(result.category, "Education")
 
     # Verify that empty extracted text isn't being sent to the embedding model
     def test_reports_empty_text(self):
