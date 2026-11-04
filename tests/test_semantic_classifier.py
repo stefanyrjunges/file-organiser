@@ -88,7 +88,7 @@ class SemanticClassifierTests(unittest.TestCase):
 
         self.assertEqual(result.category, "Unclassified")
         self.assertEqual(result.status, "error")
-        self.assertEqual(result.error, "Could not read document")
+        self.assertEqual(result.error, "Couldn't read the document")
 
 if __name__ == "__main__":
     unittest.main()
