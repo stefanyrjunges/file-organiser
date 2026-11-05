@@ -29,6 +29,10 @@ class ClassificationPipelineTests(unittest.TestCase):
             self.assertEqual(results[0].semantic.category, "Education")
             self.assertEqual(results[0].extraction.status, "ready")
             self.assertEqual(results[0].to_dict()["filename"], "course-notes.txt")
+            # Both timings should be recorded without changing the predictions
+            self.assertGreaterEqual(results[0].metadata_processing_seconds, 0.0)
+            self.assertGreaterEqual(results[0].semantic_processing_seconds, 0.0)
+            self.assertIn("processing_time", results[0].to_dict())
 
 if __name__ == "__main__":
     unittest.main()

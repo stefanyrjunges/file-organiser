@@ -26,7 +26,7 @@ def load_labels(path: str | Path) -> dict[str, str]:
 def _scores(
     actual: list[str], predicted: list[str], categories: Iterable[str]
 ) -> dict[str, object]:
-    # Keep the category values available for both metric and matrix calculations
+    # Keep the category values available for metric and matrix calculations
     categories = list(categories)
     # Measure one classifier at a time against the same ground truth values
     # One-vs-rest counting shows how well the classifier is handling each category
