@@ -1,7 +1,7 @@
 import argparse
 import json
 from pathlib import Path
-from .scanner import scan_directory
+from .scanner import SUPPORTED_EXTENSIONS, scan_directory
 from .pipeline import classify_records
 from .semantic_classifier import create_sentence_transformer, SemanticClassifier
 from .evaluation import evaluate_classifications, load_labels
@@ -68,12 +68,11 @@ def main() -> int:
     result = {
         # Converting the path into absolute path and Path object into text. Also if the user uses "~" we can expand it
         "directory": str(args.directory.expanduser().resolve()),
-        "supported_extensions": [".docx", ".pdf", ".txt"],
+        "supported_extensions": sorted(SUPPORTED_EXTENSIONS),
         "files": files,
     }
     if args.labels:
         try:
-            # Add metrics to the same JSON output as predictions for reproducibility
             result["evaluation"] = evaluate_classifications(
                 classifications, load_labels(args.labels)
             )

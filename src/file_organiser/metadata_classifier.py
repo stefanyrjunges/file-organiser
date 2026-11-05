@@ -8,7 +8,7 @@ CATEGORIES = (
     "Finance",
     "Personal",
     "Legal",
-    "Projects",
+    "Project",
     "Health",
     "Travel",
     "Technology",
@@ -73,7 +73,7 @@ _CATEGORY_KEYWORDS = {
             "policy",
         }
     ),
-    "Projects": frozenset(
+    "Project": frozenset(
         {
             "deliverable",
             "milestone",

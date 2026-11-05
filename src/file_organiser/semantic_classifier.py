@@ -10,7 +10,7 @@ CATEGORY_DESCRIPTIONS = {
     "Finance": "Money, budgets, expenses, invoices, receipts, salaries, taxes and financial statements",
     "Personal": "Private life, family, hobbies, recipes, diaries, letters and everyday personal records",
     "Legal": "Law, contracts, agreements, courts, lawyers, policies and legal matters",
-    "Projects": "Project planning, milestones, deliverables, roadmaps, sprints and project tasks",
+    "Project": "Project planning, milestones, deliverables, roadmaps, sprints and project tasks",
     "Health": "Medical care, doctors, fitness, health appointments and prescriptions",
     "Travel": "Flights, hotels, holidays, bookings, itineraries, passports and travel plans",
     "Technology": "Computers, programming, software, hardware, code and technology",

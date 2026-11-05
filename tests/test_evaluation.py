@@ -54,6 +54,21 @@ class EvaluationTests(unittest.TestCase):
         )
         # A negative difference confirms semantic accuracy is below the metadata baseline
         self.assertEqual(evaluation["semantic_accuracy_difference"], -0.5)
+        # Error analysis identifies the file that the semantic approach classified incorrectly
+        self.assertEqual(
+            evaluation["error_analysis"],
+            [
+                {
+                    "file_id": "work.txt",
+                    "actual_category": "Work",
+                    "metadata_category": "Work",
+                    "semantic_category": "Education",
+                    "metadata_correct": True,
+                    "semantic_correct": False,
+                    "text_extraction_status": "ready",
+                }
+            ],
+        )
         # Timing totals and averages should cover the same labelled files as the metrics
         self.assertAlmostEqual(
             evaluation["processing_time"]["metadata_total_seconds"], 0.3

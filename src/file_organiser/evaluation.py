@@ -147,10 +147,28 @@ def evaluate_classifications(
         )
         / len(labelled),
     }
-    # Return both detailed results and the direct comparison used in the research question
+    # This is for explaining which files were classified incorrectly. It helps explaining why the accuracy score changed
+    error_analysis = [
+        {
+            "file_id": item.record.file_id,
+            "actual_category": labels[item.record.file_id],
+            "metadata_category": item.metadata_category,
+            "semantic_category": item.semantic.category,
+            "metadata_correct": item.metadata_category == labels[item.record.file_id],
+            "semantic_correct": item.semantic.category == labels[item.record.file_id],
+            "text_extraction_status": item.extraction.status,
+        }
+        for item in labelled
+        if (
+            item.metadata_category != labels[item.record.file_id]
+            or item.semantic.category != labels[item.record.file_id]
+        )
+    ]
+    # Return detailed results and the direct comparison (used in the research question)
     return {
         "metadata": metadata_scores,
         "semantic": semantic_scores,
         "semantic_accuracy_difference": accuracy_difference,
         "processing_time": processing_time,
+        "error_analysis": error_analysis,
     }

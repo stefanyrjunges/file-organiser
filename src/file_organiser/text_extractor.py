@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import csv
 from pathlib import Path
 from zipfile import BadZipFile
 from docx import Document
@@ -7,7 +8,7 @@ from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
 # These extensions match the document formats supported by the scanner
-SUPPORTED_TEXT_EXTENSIONS = frozenset({".docx", ".pdf", ".txt"})
+SUPPORTED_TEXT_EXTENSIONS = frozenset({".csv", ".docx", ".pdf", ".txt"})
 
 # This class will keep the extracted text together with the result of the extraction
 @dataclass
@@ -19,6 +20,11 @@ class TextExtractionResult:
 # Read the contents of a text file using UTF-8 format
 def _extract_text_file(path: Path) -> str:
     return path.read_text(encoding="utf-8")
+
+def _extract_csv_text(path: Path) -> str:
+    with path.open(newline="", encoding="utf-8") as file:
+        rows = csv.reader(file)
+        return "\n".join(" ".join(row) for row in rows)
 
 # Read text from each page so if a PDF is >1page, it can be used by the semantic classifier
 def _extract_pdf_text(path: Path) -> str:
@@ -55,7 +61,9 @@ def extract_text(path: str | Path) -> TextExtractionResult:
         )
 
     try:
-        if extension == ".txt":
+        if extension == ".csv":
+            text = _extract_csv_text(file_path)
+        elif extension == ".txt":
             text = _extract_text_file(file_path)
         elif extension == ".pdf":
             text = _extract_pdf_text(file_path)

@@ -17,6 +17,17 @@ class TextExtractorTests(unittest.TestCase):
             self.assertEqual(result.text, "A document about a course")
             self.assertIsNone(result.error)
 
+    # Verify that tabular CSV content is available to semantic classification
+    def test_extracts_csv_text(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            path = Path(temporary_directory) / "records.csv"
+            path.write_text("Category,Amount\nTravel,120\n", encoding="utf-8")
+
+            result = extract_text(path)
+
+            self.assertEqual(result.status, "ready")
+            self.assertIn("Travel 120", result.text)
+
     # Verify that text in Word paragraphs and tables is collected
     def test_extracts_docx_text(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
