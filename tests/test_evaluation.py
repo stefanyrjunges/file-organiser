@@ -67,6 +67,13 @@ class EvaluationTests(unittest.TestCase):
         self.assertAlmostEqual(
             evaluation["processing_time"]["semantic_average_seconds"], 0.5
         )
+        # Overhead shows the additional semantic cost compared with the baseline
+        self.assertAlmostEqual(
+            evaluation["processing_time"]["semantic_overhead_total_seconds"], 0.7
+        )
+        self.assertAlmostEqual(
+            evaluation["processing_time"]["semantic_overhead_average_seconds"], 0.35
+        )
 
     def test_loads_labels_from_csv(self):
         with tempfile.TemporaryDirectory() as temporary_directory:

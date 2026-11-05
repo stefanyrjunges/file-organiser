@@ -138,6 +138,14 @@ def evaluate_classifications(
         "semantic_total_seconds": semantic_total_seconds,
         "metadata_average_seconds": metadata_total_seconds / len(labelled),
         "semantic_average_seconds": semantic_total_seconds / len(labelled),
+        # Calculating the extra processing cost (overhead) of semantic classification when compared to metadata classification
+        "semantic_overhead_total_seconds": (
+            semantic_total_seconds - metadata_total_seconds
+        ),
+        "semantic_overhead_average_seconds": (
+            semantic_total_seconds - metadata_total_seconds
+        )
+        / len(labelled),
     }
     # Return both detailed results and the direct comparison used in the research question
     return {
