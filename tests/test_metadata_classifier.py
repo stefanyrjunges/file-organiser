@@ -35,7 +35,10 @@ class MetadataClassifierTests(unittest.TestCase):
         self.assertEqual(classify_metadata(record("notes.txt")), "Unclassified")
 
     def test_uses_meaningful_extension_metadata(self):
-        self.assertEqual(classify_metadata(record("data.csv")), "Finance")
+        self.assertEqual(classify_metadata(record("script.py")), "Technology")
+
+    def test_does_not_assign_csv_files_to_finance_by_extension(self):
+        self.assertEqual(classify_metadata(record("data.csv")), "Unclassified")
 
     def test_does_not_classify_empty_files(self):
         empty_record = record("course.txt")

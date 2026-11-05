@@ -5,22 +5,22 @@ from .text_extractor import TextExtractionResult
 
 # These descriptions give the embedding model a more consistent meaning for the categories. The model will turn every description into an embedding (list of numbers representing its meaning). Document text is converted the same way for comparison
 CATEGORY_DESCRIPTIONS = {
-    "Education": "University and school learning, lectures, courses, assignments, research and study",
-    "Work": "Employment, colleagues, clients, meetings, offices, professional tasks and business work",
-    "Finance": "Money, budgets, expenses, invoices, receipts, salaries, taxes and financial statements",
-    "Personal": "Private life, family, hobbies, recipes, diaries, letters and everyday personal records",
-    "Legal": "Law, contracts, agreements, courts, lawyers, policies and legal matters",
-    "Project": "Project planning, milestones, deliverables, roadmaps, sprints and project tasks",
-    "Health": "Medical care, doctors, fitness, health appointments and prescriptions",
-    "Travel": "Flights, hotels, holidays, bookings, itineraries, passports and travel plans",
-    "Technology": "Computers, programming, software, hardware, code and technology",
+    "Education": "University and school learning, classes, lectures, courses, attendance, assignments, research, students, modules, marks and study results",
+    "Work": "Employment, job applications, candidates, screening, colleagues, clients, meetings, offices, professional tasks and business work",
+    "Finance": "Money, bank transactions, card payments, budgets, expenses, electricity bills, invoices, receipts, salaries, taxes and financial statements",
+    "Personal": "Private life, family, hobbies, recipes, diaries, letters, reminders, daily routines and everyday personal records",
+    "Legal": "Law, contracts, rental leases, agreements, obligations, courts, lawyers, policies and legal information",
+    "Project": "Project planning, proposals, releases, milestones, deliverables, development tasks, roadmaps, sprints and project work",
+    "Health": "Medical care, doctors, clinics, fitness, wellness, health appointments, medical reports, health records and prescriptions",
+    "Travel": "Flights, flight confirmations, hotels, holidays, bookings, journeys, itineraries, schedules, passports and travel plans",
+    "Technology": "Computers, programming, Python, APIs, devices, software, version records, hardware, code, documentation and technology",
 }
 
 # Split long documents into 120 word chunks. This is because all-MiniLM-L6-v2 has a max sequence length of 256 tokens so we need to prevent the app from crashing with long documents
 MAX_CHUNK_WORDS = 120
 # Research showed that the result would be less convincing without a similarity threshold/minimum difference between the highest scores in the case of uncertain classification. Added a threshold+minimum margin
-SIMILARITY_THRESHOLD = 0.35
-MINIMUM_MARGIN = 0.05
+SIMILARITY_THRESHOLD = 0.20
+MINIMUM_MARGIN = 0.03
 
 @dataclass
 class SemanticClassificationResult:

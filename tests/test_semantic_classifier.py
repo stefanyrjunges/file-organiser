@@ -7,11 +7,11 @@ class FakeEncoder:
     def encode(self, texts, convert_to_numpy=True):
         del convert_to_numpy
         vectors = {
-            "University and school learning, lectures, courses, assignments, research and study": [
+            "University and school learning, classes, lectures, courses, attendance, assignments, research, students, modules, marks and study results": [
                 1,
                 0,
             ],
-            "Employment, colleagues, clients, meetings, offices, professional tasks and business work": [
+            "Employment, job applications, candidates, screening, colleagues, clients, meetings, offices, professional tasks and business work": [
                 0,
                 1,
             ],

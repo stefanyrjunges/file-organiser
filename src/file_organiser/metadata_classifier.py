@@ -20,11 +20,15 @@ _CATEGORY_KEYWORDS = {
     "Education": frozenset(
         {
             "assignment",
+            "attendance",
+            "class",
             "course",
             "education",
             "lecture",
             "module",
+            "result",
             "school",
+            "student",
             "thesis",
             "university",
         }
@@ -33,16 +37,24 @@ _CATEGORY_KEYWORDS = {
         {
             "client",
             "colleague",
+            "employment",
+            "application",
+            "candidate",
             "meeting",
             "office",
             "resume",
+            "screening",
+            "team",
             "work",
         }
     ),
     "Finance": frozenset(
         {
             "budget",
+            "bank",
+            "card",
             "expense",
+            "electricity",
             "finance",
             "financial",
             "invoice",
@@ -50,6 +62,8 @@ _CATEGORY_KEYWORDS = {
             "salary",
             "statement",
             "tax",
+            "transaction",
+            "payments",
         }
     ),
     "Personal": frozenset(
@@ -60,6 +74,9 @@ _CATEGORY_KEYWORDS = {
             "letter",
             "personal",
             "recipe",
+            "reminder",
+            "daily",
+            "routine",
         }
     ),
     "Legal": frozenset(
@@ -70,15 +87,22 @@ _CATEGORY_KEYWORDS = {
             "law",
             "lawyer",
             "legal",
+            "obligation",
             "policy",
+            "rental",
+            "lease",
+            "terms",
         }
     ),
     "Project": frozenset(
         {
             "deliverable",
+            "development",
             "milestone",
             "project",
+            "proposal",
             "roadmap",
+            "release",
             "sprint",
             "task",
         }
@@ -91,17 +115,24 @@ _CATEGORY_KEYWORDS = {
             "health",
             "medical",
             "prescription",
+            "record",
+            "clinic",
+            "wellness",
         }
     ),
     "Travel": frozenset(
         {
             "booking",
+            "confirmation",
+            "expenses",
             "flight",
             "holiday",
             "hotel",
             "itinerary",
             "passport",
             "travel",
+            "journey",
+            "schedule",
         }
     ),
     "Technology": frozenset(
@@ -113,6 +144,12 @@ _CATEGORY_KEYWORDS = {
             "programming",
             "software",
             "technology",
+            "documentation",
+            "api",
+            "device",
+            "inventory",
+            "python",
+            "version",
         }
     ),
     "Unclassified": frozenset(
@@ -123,7 +160,6 @@ _CATEGORY_KEYWORDS = {
 
 # Use extension too if the format is meaningful for the classification
 _EXTENSION_CATEGORIES = {
-    ".csv": "Finance",
     ".ipynb": "Technology",
     ".js": "Technology",
     ".json": "Technology",
