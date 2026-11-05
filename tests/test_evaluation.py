@@ -7,7 +7,13 @@ from file_organiser.models import FileRecord
 from file_organiser.semantic_classifier import SemanticClassificationResult
 from file_organiser.text_extractor import TextExtractionResult
 
-def classification(file_id: str, actual: str, semantic: str) -> FileClassification:
+def classification(
+    file_id: str,
+    actual: str,
+    semantic: str,
+    metadata_seconds: float = 0.0,
+    semantic_seconds: float = 0.0,
+) -> FileClassification:
     # Build small classification results without reading real documents
     record = FileRecord(file_id, file_id, file_id, ".txt", 10, None, "ready")
     # Use the same expected category for metadata and ground truth in this test helper
@@ -16,14 +22,16 @@ def classification(file_id: str, actual: str, semantic: str) -> FileClassificati
         actual,
         TextExtractionResult("text", "ready"),
         SemanticClassificationResult(semantic, {}, "ready"),
+        metadata_seconds,
+        semantic_seconds,
     )
 
 class EvaluationTests(unittest.TestCase):
     def test_calculates_metrics_for_both_methods(self):
         # Include one correct and one incorrect semantic prediction to check both outcomes
         results = [
-            classification("education.txt", "Education", "Education"),
-            classification("work.txt", "Work", "Education"),
+            classification("education.txt", "Education", "Education", 0.1, 0.4),
+            classification("work.txt", "Work", "Education", 0.2, 0.6),
         ]
 
         evaluation = evaluate_classifications(
@@ -46,6 +54,19 @@ class EvaluationTests(unittest.TestCase):
         )
         # A negative difference confirms semantic accuracy is below the metadata baseline
         self.assertEqual(evaluation["semantic_accuracy_difference"], -0.5)
+        # Timing totals and averages should cover the same labelled files as the metrics
+        self.assertAlmostEqual(
+            evaluation["processing_time"]["metadata_total_seconds"], 0.3
+        )
+        self.assertAlmostEqual(
+            evaluation["processing_time"]["semantic_total_seconds"], 1.0
+        )
+        self.assertAlmostEqual(
+            evaluation["processing_time"]["metadata_average_seconds"], 0.15
+        )
+        self.assertAlmostEqual(
+            evaluation["processing_time"]["semantic_average_seconds"], 0.5
+        )
 
     def test_loads_labels_from_csv(self):
         with tempfile.TemporaryDirectory() as temporary_directory:

@@ -124,11 +124,25 @@ def evaluate_classifications(
     # Run the same metric calculation for both approaches to create a fair comparison
     metadata_scores = _scores(actual, metadata, categories)
     semantic_scores = _scores(actual, semantic, categories)
-    # This difference shows whether semantic analysis improved exact classification
+    # This difference shows if semantic analysis improved exact classification
     accuracy_difference = semantic_scores["accuracy"] - metadata_scores["accuracy"]
+    # Summarise the measured cost only for files included in the comparison
+    metadata_total_seconds = sum(
+        item.metadata_processing_seconds for item in labelled
+    )
+    semantic_total_seconds = sum(
+        item.semantic_processing_seconds for item in labelled
+    )
+    processing_time = {
+        "metadata_total_seconds": metadata_total_seconds,
+        "semantic_total_seconds": semantic_total_seconds,
+        "metadata_average_seconds": metadata_total_seconds / len(labelled),
+        "semantic_average_seconds": semantic_total_seconds / len(labelled),
+    }
     # Return both detailed results and the direct comparison used in the research question
     return {
         "metadata": metadata_scores,
         "semantic": semantic_scores,
         "semantic_accuracy_difference": accuracy_difference,
+        "processing_time": processing_time,
     }
