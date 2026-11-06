@@ -43,6 +43,7 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(evaluation["metadata"]["accuracy"], 1.0)
         # Semantic classification intentionally misclassifies the Work file
         self.assertEqual(evaluation["semantic"]["accuracy"], 0.5)
+        self.assertEqual(evaluation["semantic"]["weighted_f1"], 1 / 3)
         self.assertEqual(evaluation["semantic"]["per_category"]["Work"]["recall"], 0.0)
         # The matrix uses actual categories as rows and predicted categories as columns
         self.assertEqual(
@@ -54,6 +55,19 @@ class EvaluationTests(unittest.TestCase):
         )
         # A negative difference confirms semantic accuracy is below the metadata baseline
         self.assertEqual(evaluation["semantic_accuracy_difference"], -0.5)
+        self.assertEqual(
+            evaluation["abstentions"],
+            {
+                "metadata_unclassified": 0,
+                "semantic_unclassified": 0,
+                "semantic_uncertain": 0,
+                "semantic_extraction_failures": 0,
+            },
+        )
+        self.assertEqual(
+            evaluation["incorrect_predictions"],
+            {"metadata": 0, "semantic": 1},
+        )
         # Error analysis identifies the file that the semantic approach classified incorrectly
         self.assertEqual(
             evaluation["error_analysis"],

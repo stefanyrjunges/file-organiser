@@ -69,10 +69,14 @@ def _scores(
             "precision": precision,
             "recall": recall,
             "f1": f1,
+            # Count actual labels and not predictions, so support is the number of files this category contributes to the evaluation
+            "support": sum(actual_value == category for actual_value in actual),
         }
 
     count = len(per_category)
-    # Count each actual category against each predicted category for error analysis
+    # Every file contributes to one category, making this the denominator for the weighted F1 calculation below
+    evaluated_files = len(actual)
+    # Count category against predicted category for error analysis
     confusion_matrix = {
         actual_category: {
             predicted_category: sum(
@@ -97,9 +101,19 @@ def _scores(
         "precision": sum(item["precision"] for item in per_category.values()) / count,
         "recall": sum(item["recall"] for item in per_category.values()) / count,
         "f1": sum(item["f1"] for item in per_category.values()) / count,
+        # Weight each category F1 by actual file count, then divide by all files so frequent categories have proportional influence
+        "weighted_f1": (
+            sum(
+                item["f1"] * item["support"]
+                for item in per_category.values()
+            )
+            / evaluated_files
+            if evaluated_files
+            else 0.0
+        ),
         "per_category": per_category,
         "confusion_matrix": confusion_matrix,
-        "evaluated_files": len(actual),
+        "evaluated_files": evaluated_files,
     }
 
 def evaluate_classifications(
@@ -164,11 +178,46 @@ def evaluate_classifications(
             or item.semantic.category != labels[item.record.file_id]
         )
     ]
+    # Count every semantic result that returns the fallback category. This will include uncertainty and failures that were converted to Unclassified
+    semantic_abstentions = sum(
+        item.semantic.category == "Unclassified" for item in labelled
+    )
+    # The status identifies the low confidence branch. The category count above also includes other routes to Unclassified
+    semantic_uncertain = sum(
+        item.semantic.status == "uncertain" for item in labelled
+    )
+    # Count files that had no usable content before semantic classification. Keeps extraction problems separate from ranking mistakes
+    semantic_extraction_failures = sum(
+        item.extraction.status in {"error", "empty", "unsupported"}
+        for item in labelled
+    )
+    # Metadata uses Unclassified when the filename and extension scores are zero, so count that fallback over the same labelled files
+    metadata_unclassified = sum(
+        item.metadata_category == "Unclassified" for item in labelled
+    )
     # Return detailed results and the direct comparison (used in the research question)
     return {
         "metadata": metadata_scores,
         "semantic": semantic_scores,
         "semantic_accuracy_difference": accuracy_difference,
+        "abstentions": {
+            # Keep fallback counts separate because the two methods reach Unclassified through different processing paths
+            "metadata_unclassified": metadata_unclassified,
+            "semantic_unclassified": semantic_abstentions,
+            "semantic_uncertain": semantic_uncertain,
+            "semantic_extraction_failures": semantic_extraction_failures,
+        },
+        "incorrect_predictions": {
+            # Compare each stored prediction with the label for the same file. This treats Unclassified as wrong for a named ground truth class
+            "metadata": sum(
+                item.metadata_category != labels[item.record.file_id]
+                for item in labelled
+            ),
+            "semantic": sum(
+                item.semantic.category != labels[item.record.file_id]
+                for item in labelled
+            ),
+        },
         "processing_time": processing_time,
         "error_analysis": error_analysis,
     }
